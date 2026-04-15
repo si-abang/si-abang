@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Peta Lokasi Puskesmas Lengkap</title>
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+    <style>
+        body { margin: 0; padding: 0; height: 100vh; background: #f8fafc; }
+        #map { height: 100%; width: 100%; }
+        
+        /* Custom Popup Styling */
+        .leaflet-popup-content-wrapper {
+            border-radius: 12px;
+            box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1);
+            border: 1px solid #e2e8f0;
+            padding: 0;
+        }
+        .leaflet-popup-content {
+            font-family: 'Poppins', sans-serif;
+            margin: 0;
+            width: 200px !important;
+        }
+        .pkm-popup-header {
+            background: #f8fafc;
+            padding: 12px 16px;
+            border-bottom: 1px solid #e2e8f0;
+            border-radius: 12px 12px 0 0;
+            font-weight: 700;
+            color: #1e293b;
+            font-size: 13px;
+        }
+        .pkm-popup-body {
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .pkm-btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 8px 12px;
+            border-radius: 8px;
+            text-decoration: none;
+            font-size: 11px;
+            font-weight: 700;
+            transition: all 0.2s ease;
+            color: white;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .btn-gmaps { background: #4285f4; }
+        .btn-gmaps:hover { background: #3367d6; transform: translateY(-1px); }
+        .btn-streetview { background: #ea4335; }
+        .btn-streetview:hover { background: #c5221f; transform: translateY(-1px); }
+
+        .leaflet-container {
+            background-color: #f1f5f9;
+        }
+
+        /* Label Puskesmas */
+        .pkm-label {
+            background: none !important;
+            border: none !important;
+            box-shadow: none !important;
+            font-family: 'Arial Narrow', Arial, sans-serif;
+            font-weight: 700;
+            font-size: 10px;
+            color: #1e293b;
+            text-shadow: 
+                -1.5px -1.5px 0 #fff,  
+                 1.5px -1.5px 0 #fff,
+                -1.5px  1.5px 0 #fff,
+                 1.5px  1.5px 0 #fff,
+                 0 1px 3px rgba(0,0,0,0.3);
+            white-space: nowrap;
+            transition: opacity 0.2s ease;
+            opacity: 0;
+            pointer-events: none;
+        }
+        .leaflet-tooltip-top:before { display: none; }
+    </style>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div id="map"></div>
+
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    <script>
+        // Data koordinat yang diekstrak dari Excel
+        const dataPKM = [{"name": "Puskesmas Sukadamai", "lat": -6.5547135, "lng": 107.0528857}, {"name": "Puskesmas Parung", "lat": -6.42087, "lng": 106.73287}, {"name": "Puskesmas Bojong Nangka", "lat": -6.4426565, "lng": 106.8979928}, {"name": "Puskesmas Cibinong", "lat": -6.509581, "lng": 106.842495}, {"name": "Puskesmas Klapanunggal", "lat": -6.443621, "lng": 106.94398}, {"name": "Puskesmas Sukaraja", "lat": -6.5834702, "lng": 106.8442944}, {"name": "Puskesmas Pasar Rebo", "lat": -6.3780796, "lng": 106.436915}, {"name": "Puskesmas Citeureup", "lat": -6.4809509, "lng": 106.8827911}, {"name": "Puskesmas Raga jaya", "lat": -6.4439516, "lng": 106.7766487}, {"name": "Puskesmas Cijayanti", "lat": -6.5946483, "lng": 106.8646175}, {"name": "Puskesmas Cicangkal", "lat": -6.3906785, "lng": 106.6297313}, {"name": "Puskesmas Sukajaya", "lat": -6.57455, "lng": 106.50443}, {"name": "Puskesmas Karadenan", "lat": -6.5184466, "lng": 106.8083045}, {"name": "Puskesmas Gobang", "lat": -6.5095647, "lng": 106.6503504}, {"name": "Puskesmas Bojonggede", "lat": -6.47945, "lng": 106.80228}, {"name": "Puskesmas Parung panjang", "lat": -6.341982, "lng": 106.571871}, {"name": "Puskesmas Tanjungsari", "lat": -6.6136177, "lng": 107.1520006}, {"name": "Puskesmas Ciawi", "lat": -6.6629832, "lng": 106.8555952}, {"name": "Puskesmas Ciampea Udik", "lat": -6.59592, "lng": 106.6864189}, {"name": "Puskesmas Cibulan", "lat": -6.685323, "lng": 106.935375}, {"name": "Puskesmas Cimandala", "lat": -6.533361, "lng": 106.8289143}, {"name": "Puskesmas Ciburayut", "lat": -6.7221071, "lng": 106.7906888}, {"name": "Puskesmas Kranggan", "lat": -6.45303, "lng": 106.8941}, {"name": "Puskesmas Sirnagalih", "lat": -6.6441057, "lng": 106.7655816}, {"name": "Puskesmas Leuwinutug", "lat": -6.5094039, "lng": 106.8584585}, {"name": "Puskesmas Bantarjaya", "lat": -6.5386992, "lng": 106.7377939}, {"name": "Puskesmas Sukaharja", "lat": -6.65162, "lng": 106.77226}, {"name": "Puskesmas Rumpin", "lat": -6.4442456, "lng": 106.6390431}, {"name": "Puskesmas Banjarsari", "lat": -6.68108, "lng": 106.87049}, {"name": "Puskesmas Cileungsi", "lat": -6.4034185, "lng": 106.9634513}, {"name": "Puskesmas Cijeruk", "lat": -6.6737882, "lng": 106.7965152}, {"name": "Puskesmas Ciomas", "lat": -6.601569, "lng": 106.7590023}, {"name": "Puskesmas Leuwiliang", "lat": -6.5761146, "lng": 106.6354801}, {"name": "Puskesmas Leuwisadeng", "lat": -6.563275, "lng": 106.6115814}, {"name": "Puskesmas Citapen", "lat": -6.708337, "lng": 106.8776926}, {"name": "Puskesmas Ciampea", "lat": -6.5457556, "lng": 106.6922386}, {"name": "Puskesmas Cariu", "lat": -6.5019025, "lng": 107.1305448}, {"name": "Puskesmas Cangkurawok", "lat": -6.5514416, "lng": 106.7369986}, {"name": "Puskesmas Purwasari", "lat": -6.6164609, "lng": 106.7153069}, {"name": "Puskesmas Sentul", "lat": -6.525485, "lng": 106.858333}, {"name": "Puskesmas Karyamekar", "lat": -6.5392498, "lng": 107.1040453}, {"name": "Puskesmas Pabuaran indah", "lat": -6.4415751, "lng": 106.8459754}, {"name": "Puskesmas Cigombong", "lat": -6.7440086, "lng": 106.8031933}, {"name": "Puskesmas Tenjolaya", "lat": -6.6066118, "lng": 106.6995627}, {"name": "Puskesmas Jasinga", "lat": -6.4755803, "lng": 106.4678325}, {"name": "Puskesmas Situ Udik", "lat": -6.6123282, "lng": 106.6551548}, {"name": "Puskesmas Jampang", "lat": -6.4782082, "lng": 106.7245639}, {"name": "Puskesmas Nanggung", "lat": -6.61259, "lng": 106.56473}, {"name": "Puskesmas Cogreg", "lat": -6.4251838, "lng": 106.6934077}, {"name": "Puskesmas Dramaga", "lat": -6.58138, "lng": 106.74649}, {"name": "Puskesmas Jonggol", "lat": -6.46832, "lng": 107.04818}, {"name": "Puskesmas Caringin", "lat": -6.7024706, "lng": 106.8180225}, {"name": "Puskesmas Tajur", "lat": -6.51863, "lng": 106.91028}, {"name": "Puskesmas Cihideung Udik", "lat": -6.5922844, "lng": 106.7159326}, {"name": "Puskesmas Ciapus", "lat": -6.6121218, "lng": 106.7510829}, {"name": "Puskesmas Ciangsana", "lat": -6.3676352, "lng": 106.9518651}, {"name": "Puskesmas Balekambang", "lat": -6.4919613, "lng": 107.0865575}, {"name": "Puskesmas Tamansari", "lat": -6.654518, "lng": 106.728833}, {"name": "Puskesmas Babakan Madang", "lat": -6.563576, "lng": 106.864381}, {"name": "Puskesmas Pasir angin", "lat": -6.38568, "lng": 106.987124}, {"name": "Puskesmas Kampung manggis", "lat": -6.5773437, "lng": 106.7376468}, {"name": "Puskesmas Sadeng Pasar", "lat": -6.56983, "lng": 106.579951}, {"name": "Puskesmas Bojong", "lat": -6.448324, "lng": 106.991022}, {"name": "Puskesmas Sukaresmi", "lat": -6.6158638, "lng": 106.7552316}, {"name": "Puskesmas Pamijahan", "lat": -6.6687466, "lng": 106.6537485}, {"name": "Puskesmas Laladon", "lat": -6.594037, "lng": 106.7560331}, {"name": "Puskesmas Suliwer", "lat": -6.4036393, "lng": 106.6915768}, {"name": "Puskesmas Lebakwangi", "lat": -6.4318449, "lng": 106.5550068}, {"name": "Puskesmas Cigudeg", "lat": -6.5491779, "lng": 106.5344945}, {"name": "Puskesmas Cilebut", "lat": -6.5319877, "lng": 106.8002411}, {"name": "Puskesmas Sukanegara", "lat": -6.523597, "lng": 107.048373}, {"name": "Puskesmas Gunung Sindur", "lat": -6.3826616, "lng": 106.6853301}, {"name": "Puskesmas Cinagara", "lat": -6.740242, "lng": 106.8438}, {"name": "Puskesmas Ciseeng", "lat": -6.446141, "lng": 106.685421}, {"name": "Puskesmas Kota batu", "lat": -6.6313352, "lng": 106.7818999}, {"name": "Puskesmas Sukamanah", "lat": -6.6873632, "lng": 106.9009038}, {"name": "Puskesmas Cibening", "lat": -6.636851, "lng": 106.671467}, {"name": "Puskesmas Megamendung", "lat": -6.444262, "lng": 106.639199}, {"name": "Puskesmas Gunung Putri", "lat": -6.4166994, "lng": 106.9380293}, {"name": "Puskesmas Dago", "lat": -6.4074959, "lng": 106.5876847}, {"name": "Puskesmas Kemuning", "lat": -6.5052729, "lng": 106.7755058}, {"name": "Puskesmas Ciasmara", "lat": -6.684791, "lng": 106.648757}, {"name": "Puskesmas Pasir", "lat": -6.593744, "lng": 106.6982511}, {"name": "Puskesmas Cibeuteung Udik", "lat": -6.47775, "lng": 106.70835}, {"name": "Puskesmas Tajurhalang", "lat": -6.48021, "lng": 106.7588}, {"name": "Puskesmas Bunar", "lat": -6.5243428, "lng": 106.4983649}, {"name": "Puskesmas Ciderum", "lat": -6.69086, "lng": 106.846618}, {"name": "Puskesmas Kemang", "lat": -6.5122581, "lng": 106.7565235}, {"name": "Puskesmas Curug bitung", "lat": -6.6321406, "lng": 106.5371141}, {"name": "Puskesmas Bagoang", "lat": -6.424296, "lng": 106.457523}, {"name": "Puskesmas Tenjo", "lat": -6.3283938, "lng": 106.4597467}, {"name": "Puskesmas Cisarua", "lat": -6.659979, "lng": 106.916166}, {"name": "Puskesmas Rancabungur", "lat": -6.523669, "lng": 106.6945758}, {"name": "Puskesmas Cirimekar", "lat": -6.4716752, "lng": 106.8540783}, {"name": "Puskesmas Cibungbulang", "lat": -6.579253, "lng": 106.660914}, {"name": "Puskesmas Cijujung", "lat": -6.553615, "lng": 106.658322}, {"name": "Puskesmas Curug", "lat": -6.50135, "lng": 106.43722}, {"name": "Puskesmas Puraseda", "lat": -6.651379, "lng": 106.6215458}, {"name": "Puskesmas Kiara pandak", "lat": -6.6232051, "lng": 106.4958151}, {"name": "Puskesmas Sukamakmur", "lat": -6.57, "lng": 106.99}, {"name": "Puskesmas Gandoang", "lat": -6.4103262, "lng": 107.0106835}];
+
+        // Inisialisasi peta (tengah Kabupaten Bogor)
+        const map = L.map('map').setView([-6.48, 106.82], 10);
+
+        // Layers
+        const roadmap = L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+            attribution: '<a href="./peta_pkm_baru.html" target="_blank" style="font-weight:bold; color:#6366f1; text-decoration:none;">[ BUKA PETA LAYAR PENUH ]</a> | &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a> contributors',
+            subdomains: 'abcd',
+            maxZoom: 20
+        }).addTo(map);
+
+        const satellite = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+            attribution: 'Tiles &copy; Esri &mdash; Source: Esri, i-cubed, USDA, USGS, AEX, GeoEye, Getmapping, Aerogrid, IGN, IGP, UPR-EGP, and the GIS User Community'
+        });
+
+        const baseMaps = {
+            "Peta Jalan": roadmap,
+            "Satelit": satellite
+        };
+
+        L.control.layers(baseMaps).addTo(map);
+        map.attributionControl.setPrefix('<a href="https://leafletjs.com" target="_blank">Leaflet</a>');
+
+        // Ikon Puskesmas (Green Cross)
+        const healthIcon = L.divIcon({
+            html: `
+                <div style="background: #22c55e; width: 18px; height: 18px; border-radius: 4px; display: flex; align-items: center; justify-content: center; border: 1.5px solid white; box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1);">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+                </div>
+            `,
+            className: '',
+            iconSize: [18, 18],
+            iconAnchor: [9, 9],
+            popupAnchor: [0, -9]
+        });
+
+        // Tambahkan marker
+        dataPKM.forEach(pkm => {
+            if (pkm.lat && pkm.lng) {
+                const popupContent = `
+                    <div class="pkm-popup-header">${pkm.name}</div>
+                    <div class="pkm-popup-body">
+                        <a href="https://www.google.com/maps/search/?api=1&query=${pkm.lat},${pkm.lng}" target="_blank" class="pkm-btn btn-gmaps">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/></svg>
+                            Buka Google Maps
+                        </a>
+                        <a href="https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${pkm.lat},${pkm.lng}" target="_blank" class="pkm-btn btn-streetview">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2c-4 0-7.33 3.32-7.33 7.33 0 2 1 4 2.67 5.67L12 22l4.67-7c1.67-1.67 2.66-3.67 2.66-5.67C19.33 5.32 16 2 12 2zm0 10c-1.47 0-2.67-1.19-2.67-2.67 0-1.47 1.19-2.67 2.67-2.67s2.67 1.19 2.67 2.67S13.47 12 12 12z"/></svg>
+                            Street View
+                        </a>
+                    </div>
+                `;
+
+                L.marker([pkm.lat, pkm.lng], { icon: healthIcon })
+                    .addTo(map)
+                    .bindTooltip(pkm.name, {
+                        permanent: true,
+                        direction: 'top',
+                        offset: [0, -12],
+                        className: 'pkm-label'
+                    })
+                    .bindPopup(popupContent);
+            }
+        });
+
+        // Fungsi Deteksi Tabrakan Label (Anti-Overlap)
+        function avoidOverlap() {
+            const labels = Array.from(document.querySelectorAll('.pkm-label'));
+            const shownRects = [];
+            
+            const sortedLabels = labels.sort((a, b) => {
+                const rA = a.getBoundingClientRect();
+                const rB = b.getBoundingClientRect();
+                return rA.top - rB.top;
+            });
+
+            sortedLabels.forEach(label => {
+                const rect = label.getBoundingClientRect();
+                if (rect.width === 0) return;
+
+                let isOverlapping = false;
+                for (const sRect of shownRects) {
+                    if (!(rect.right + 2 < sRect.left || 
+                          rect.left - 2 > sRect.right || 
+                          rect.bottom + 2 < sRect.top || 
+                          rect.top - 2 > sRect.bottom)) {
+                        isOverlapping = true;
+                        break;
+                    }
+                }
+
+                if (!isOverlapping) {
+                    label.style.opacity = '1';
+                    shownRects.push(rect);
+                } else {
+                    label.style.opacity = '0';
+                }
+            });
+        }
+
+        // [PHASE 2] Debounce to prevent layout thrashing on rapid pan/zoom
+        let _overlapTimer = null;
+        function debouncedOverlap() {
+            clearTimeout(_overlapTimer);
+            _overlapTimer = setTimeout(avoidOverlap, 250);
+        }
+
+        map.on('zoomend moveend layeradd', debouncedOverlap);
+        setTimeout(avoidOverlap, 500);
+    </script>
+</body>
+</html>
